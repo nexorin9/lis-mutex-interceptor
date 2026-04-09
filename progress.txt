@@ -1,0 +1,417 @@
+## [2026-04-09] - Task 4: 创建数据模型：检验项目
+
+### What was done:
+- 创建 src/models.py
+- 定义 LabItem dataclass（含 item_code, name, category, price, unit）
+- 定义 MutexType 枚举（互斥/包含/替代）
+- 定义 MutexRule dataclass（含 rule_id, item_a, item_b, reason, priority, mutex_type）
+- 定义 Severity 枚举（高/中/低）
+- 定义 ViolationRecord dataclass（含 patient_id, doctor, timestamp, mutex_rule, involved_items, severity）
+- 所有模型均包含 __repr__ 和 to_dict 方法
+
+### Testing:
+- Python 导入测试通过
+- LabItem 创建和序列化验证通过
+- MutexRule 创建和序列化验证通过
+- ViolationRecord 创建和序列化验证通过
+
+---
+
+## [2026-04-09] - Task 5: 创建数据模型：互斥规则
+
+### What was done:
+- MutexRule dataclass 已在 models.py 中定义
+- 包含字段: rule_id(str), item_a(str), item_b(str), reason(str), priority(int)
+- MutexType 枚举已定义（互斥/包含/替代）
+- 已添加 __repr__ 和 to_dict 方法
+
+### Testing:
+- 代码审查确认模型完整
+
+### Notes:
+- Task 5 代码已由 Task 4 创建，现标记为 passes: true
+
+---
+
+## [2026-04-09] - Task 11: 创建CSP互斥检测引擎核心
+
+### What was done:
+- 创建了 src/engine.py
+- 实现了 MutexEngine 类
+- 实现了 _load_data() 方法：加载检验项目和规则数据
+- 实现了 _build_constraint_model() 方法：使用 python-constraint 构建 CSP 模型
+- 实现了 _add_constraint_for_rule() 方法：将互斥规则转换为 CSP 约束
+- 实现了 add_mutex_rule() 方法：动态添加互斥规则
+- 实现了 _check_mutex_violations() 方法：直接通过规则检查违规
+- 实现了 detect() 方法：对单条医嘱执行互斥检测，返回 ViolationRecord 列表
+- 实现了 _compute_severity() 方法：计算违规严重程度
+- 实现了 _format_violation_message() 方法：生成违规描述
+- 实现了 get_rules() 和 get_lab_items() 辅助方法
+
+### Testing:
+- 加载 20 条互斥规则和 48 条检验项目测试通过
+- ALT+AST 互斥检测测试通过（检测到 MR001）
+- ALT+ALP 正常组合测试通过（无违规）
+- 多项组合（ALT+AST + FPG+2hPG）测试通过，检测到 2 个违规
+- 优先级计算正确（高优先级规则返回 HIGH severity）
+
+### Notes:
+- CSP 模型构建使用 python-constraint
+- 检测采用高效直接规则检查方式
+- Task 11 完成
+
+---
+
+## [2026-04-09] - Task 7: 创建检验项目示例数据
+
+### What was done:
+- 创建 data/lab_items.csv
+- 包含48条常见检验项目
+- 覆盖5个category: 肝功能(10项)、肾功能(5项)、生化全套(13项)、血常规(8项)、免疫(12项)
+- 包含列: item_code, name, category, price, unit
+
+### Testing:
+- 验证CSV文件已创建，共48条记录
+
+### Notes:
+- Task 7 完成
+
+---
+
+## [2026-04-09] - Task 14: 创建Ledger生成器
+
+### What was done:
+- 创建了 src/ledger.py
+- 实现了 LedgerEntry dataclass（含 patient_id, doctor, timestamp, rule_id, item_a, item_b, reason, severity, priority）
+- 实现了 LedgerGenerator 类
+- 实现了 add_record() / add_records() 方法：添加违规记录
+- 实现了 _to_entry() 方法：ViolationRecord → LedgerEntry 转换
+- 实现了 generate_violation_ledger() 方法：生成违规Ledger，支持时间范围、医生、严重程度过滤
+- 实现了 generate_summary_ledger() 方法：生成汇总Ledger（按严重程度/规则/医生统计）
+- 实现了 to_markdown() 方法：输出Markdown格式Ledger（含汇总统计和明细表格）
+- 实现了 to_csv() 方法：输出CSV格式Ledger
+- 实现了 to_dict() 方法：转换为字典列表
+
+### Testing:
+- Python 导入测试通过
+- 模块结构和所有方法签名验证通过
+
+### Notes:
+- Task 14 完成
+
+---
+
+## [2026-04-09] - Task 18: 创建CLI测试
+
+### What was done:
+- 创建了 tests/test_cli.py
+- 使用 pytest + CliRunner 编写了完整的 CLI 测试用例
+- TestDetectCommand 类（11个测试）：
+  - test_detect_single_order_success：单条医嘱无违规检测
+  - test_detect_single_order_with_violation：单条医嘱有违规检测
+  - test_detect_single_order_multiple_violations：多个违规检测
+  - test_detect_file_json：从JSON文件批量检测
+  - test_detect_file_csv：从CSV文件批量检测
+  - test_detect_output_format_json：JSON格式输出
+  - test_detect_output_format_markdown：Markdown格式输出
+  - test_detect_output_to_file：输出到文件
+  - test_detect_verbose_mode：详细输出模式
+  - test_detect_no_input_error：无输入错误处理
+  - test_detect_invalid_json_error：无效JSON错误处理
+- TestLedgerCommand 类（9个测试）：
+  - test_ledger_default：默认ledger生成
+  - test_ledger_format_json/markdown/csv：各种格式输出
+  - test_ledger_with_date_filter：日期过滤
+  - test_ledger_with_department_filter：科室过滤
+  - test_ledger_with_doctor_filter：医生过滤
+  - test_ledger_with_severity_filter：严重程度过滤
+  - test_ledger_output_to_file：输出到文件
+- TestRulesCommand 类（4个测试）：
+  - test_rules_show：显示所有规则
+  - test_rules_item_filter：按项目查看相关规则
+  - test_rules_item_no_result：查询不存在的项目
+  - test_rules_no_args_shows_help：无参数时显示帮助
+- TestItemsCommand 类（4个测试）：
+  - test_items_default：默认显示所有项目
+  - test_items_category_filter：分类筛选
+  - test_items_search：关键词搜索
+  - test_items_search_no_result：搜索无结果
+- TestHelpCommand 类（5个测试）：
+  - test_help：主帮助
+  - test_detect/ledger/rules/items_help：各子命令帮助
+- TestVersionCommand 类（1个测试）：版本号显示
+
+### Testing:
+- pytest tests/test_cli.py -v
+- 34 passed in 0.94s
+- 所有测试用例均通过
+
+### Notes:
+- Task 18 完成
+
+---
+
+## [2026-04-09] - Task 19: 创建Flask Web应用
+
+### What was done:
+- 创建了 src/web.py
+- 实现了 create_app() 工厂函数
+- 配置 SECRET_KEY（从环境变量 FLASK_SECRET_KEY 获取，默认开发密匙）
+- 配置数据路径（从环境变量 DATA_PATH 获取，默认为项目 data/ 目录）
+- 创建 / 根路由：重定向到 /index
+- 创建 /health 健康检查路由：返回 {"status": "healthy", "service": "LIS检验申请互斥实时拦截器", "version": "1.0.0"}
+
+### Testing:
+- Flask 应用创建测试通过
+- 路由注册验证：/, /health, /static/<path:filename>
+- /health 端点测试通过（返回 200 状态码和 JSON 响应）
+
+### Notes:
+- Task 19 完成
+- API 蓝图将在后续任务（Task 20-23）中注册
+
+## [2026-04-09] - Task 24: 创建Web前端HTML页面
+
+### What was done:
+- 创建 templates/index.html 完整的实时拦截Web界面
+- HTML基础结构：使用Bootstrap 5.3 + Vue.js 3.4
+- 引入Bootstrap CSS（CDN）
+- 引入Vue.js（CDN）
+- 布局包含：
+  - 标题区域（渐变背景）
+  - 医嘱开立表单（患者ID、医生、科室、检验项目多选）
+  - 检测结果展示（通过/违规状态）
+  - 违规记录Ledger表格（分页、筛选、导出）
+- 修复了 Jinja2 与 Vue.js 模板语法冲突（使用 {% raw %} 块）
+- 修复了 Flask 模板路径问题（指定 template_folder 参数）
+- 添加 /index 路由渲染模板
+
+### Testing:
+- Flask 应用创建测试通过
+- /index 页面加载测试通过
+- /api/items API 测试通过（返回48条检验项目）
+- /api/detect API 测试通过（成功检测LB001+LB002互斥违规）
+- /api/ledger API 测试通过（返回违规记录）
+- 所有API端点正常工作
+
+### Notes:
+- Task 24 完成
+- Jinja2 和 Vue.js 模板语法冲突通过 {% raw %} 块解决
+- Flask 模板文件夹路径在 create_app() 中正确配置
+
+---
+
+## [2026-04-09] - Task 27: 创建Web测试
+
+### What was done:
+- 创建了 tests/test_web.py
+- 使用 pytest + Flask test client 编写了完整的 Web API 测试用例
+- TestHealthEndpoint 类（2个测试）：
+  - test_health：/health 返回健康状态
+  - test_root_redirect：根路由重定向到 /index
+- TestDetectAPI 类（10个测试）：
+  - test_detect_success_no_violation：无违规检测
+  - test_detect_success_with_violation：有违规检测
+  - test_detect_missing_patient_id：缺少 patient_id 验证
+  - test_detect_missing_doctor：缺少 doctor 验证
+  - test_detect_missing_items：缺少 items 验证
+  - test_detect_items_not_array：items 类型验证
+  - test_detect_empty_body：空请求体验证
+  - test_detect_invalid_timestamp：无效时间戳验证
+  - test_detect_multiple_violations：多违规检测
+- TestLedgerAPI 类（8个测试）：
+  - test_ledger_default：默认查询
+  - test_ledger_pagination：分页参数
+  - test_ledger_invalid_page：无效页码自动修正
+  - test_ledger_page_size_limit：分页大小上限
+  - test_ledger_date_filter：日期过滤
+  - test_ledger_invalid_start_date/end_date：无效日期验证
+  - test_ledger_department_filter：科室过滤
+- TestRulesAPI 类（12个测试）：
+  - test_get_rules：获取所有规则
+  - test_get_rules_filter_by_item：按项目筛选
+  - test_get_rules_no_result：筛选无结果
+  - test_add_rule_success：添加规则成功
+  - test_add_rule_missing_*：各字段缺失验证
+  - test_add_rule_invalid_item_a/b：项目不存在验证
+  - test_add_rule_duplicate_rule_id：规则ID重复验证
+  - test_add_rule_empty_body：空请求体验证
+- TestItemsAPI 类（7个测试）：
+  - test_get_items：获取所有检验项目
+  - test_get_items_filter_by_category：分类筛选
+  - test_get_items_search_by_code/name：按代码/名称搜索
+  - test_get_items_search_case_insensitive：大小写不敏感搜索
+  - test_get_items_category_and_search：组合筛选
+  - test_get_items_no_result：搜索无结果
+
+### Testing:
+- pytest tests/test_web.py -v
+- 38 passed in 0.99s
+- 所有测试用例均通过
+
+### Notes:
+- Task 27 完成
+- 测试覆盖所有 Web API 端点：/api/detect, /api/ledger, /api/rules, /api/items, /health
+
+---
+
+## [2026-04-09] - Task 28: 创建CSP引擎单元测试
+
+### What was done:
+- 创建了 tests/test_engine.py
+- 使用 pytest 编写了完整的 CSP 引擎单元测试用例
+- TestMutexEngine 类（包含多个测试fixture：engine, engine_with_replace_rule, engine_with_contain_rule）
+- TestSingleMutexDetection 类（3个测试）：
+  - test_detect_single_violation：检测到单个互斥违规
+  - test_detect_no_violation：无违规情况
+  - test_detect_no_items：空项目列表
+- TestMultipleMutexDetection 类（3个测试）：
+  - test_detect_multiple_violations：多个互斥违规检测
+  - test_detect_three_items_with_two_violations：三个项目两组互斥
+  - test_detect_subset_is_not_violation：子集不构成违规
+- TestBidirectionalMutex 类（1个测试）：
+  - test_bidirectional_mutex_both_directions：双向互斥顺序无关
+- TestReplaceMutex 类（1个测试）：
+  - test_replace_mutex_violation：替代关系同时选择违规
+- TestContainMutex 类（1个测试）：
+  - test_contain_mutex_not_auto_detected：包含关系暂不自动判定
+- TestPrioritySorting 类（3个测试）：
+  - test_violations_sorted_by_priority：违规按优先级排序
+  - test_high_priority_violation_first：高优先级排在前面
+  - test_severity_computed_from_priority：严重程度基于优先级计算
+- TestDeduplication 类（1个测试）：
+  - test_duplicate_violations_deduplicated：相同违规被去重
+- TestCSPModelBuilding 类（4个测试）：
+  - test_build_constraint_model：CSP模型构建
+  - test_add_mutex_rule：动态添加互斥规则
+  - test_get_rules：获取所有规则
+  - test_get_lab_items：获取检验项目
+- TestRuleToConstraint 类（3个测试）：
+  - test_rule_to_constraint_mutual：双向互斥规则转换
+  - test_rule_to_constraint_replace：替代关系规则转换
+  - test_rule_to_constraint_contain：包含关系规则转换
+- TestBatchRulesConversion 类（1个测试）：
+  - test_batch_rules_to_constraints：批量规则转换
+- TestViolationMessage 类（1个测试）：
+  - test_format_violation_message：违规消息格式
+- TestEdgeCases 类（5个测试）：
+  - test_nonexistent_item_code：不存在的项目代码
+  - test_all_items_violating：所有项目都互斥
+  - test_timestamp_default：默认时间戳
+  - test_timestamp_custom：自定义时间戳
+  - test_department_field：科室字段
+- TestEngineWithRealData 类（1个测试）：
+  - test_engine_with_default_data_loader：使用真实数据集成测试
+
+### Testing:
+- pytest tests/test_engine.py -v
+- 28 passed in 0.83s
+- 所有测试用例均通过
+
+### Notes:
+- Task 28 完成
+- 测试覆盖 CSP 引擎核心功能：互斥检测、规则转换、优先级排序、去重、边界情况
+
+
+---
+
+## [2026-04-09] Task 29: 创建数据模型单元测试
+
+### What was done:
+- 创建了 tests/test_models.py
+- 实现了 21 个测试用例，覆盖：
+  - TestLabItem 类（4个测试）：创建、__repr__、to_dict、往返序列化
+  - TestMutexType 类（2个测试）：枚举值、从字符串创建
+  - TestMutexRule 类（6个测试）：创建、默认互斥类型、__repr__、to_dict、往返序列化、包含类型
+  - TestSeverity 类（2个测试）：枚举值、从字符串创建
+  - TestViolationRecord 类（6个测试）：创建、默认严重程度、__repr__、to_dict、往返序列化、多违规项目
+  - TestDataModelIntegration 类（1个测试）：所有模型协同工作
+
+### Testing:
+- pytest tests/test_models.py -v
+- 21 passed in 0.22s
+- 所有测试用例均通过
+
+### Notes:
+- Task 29 完成
+- 测试覆盖 LabItem、MutexRule、ViolationRecord 数据模型的创建、序列化和反序列化
+
+---
+
+## [2026-04-09] Task 31: 创建数据加载器测试
+
+### What was done:
+- 创建了 tests/test_data_loader.py
+- 实现了 42 个测试用例，覆盖：
+  - TestDataLoaderInit 类（2个测试）：默认数据目录、自定义数据目录（跨平台路径处理）
+  - TestLoadLabItems 类（9个测试）：加载检验项目列表、对象类型、字段完整性、已知项目验证、分类覆盖、数量验证、价格合理性、CSV直接加载
+  - TestLoadMutexRules 类（8个测试）：加载互斥规则列表、对象类型、字段完整性、已知规则验证、双向互斥验证、优先级范围、数量验证、CSV直接加载
+  - TestLoadOrders 类（9个测试）：加载医嘱列表、字典格式、字段完整性、已知医嘱验证、项目代码格式、时间戳格式、数量验证、包含违规组合、JSON直接加载
+  - TestGetLabItemByCode 类（4个测试）：获取存在/不存在项目、预加载列表查询、大小写敏感
+  - TestGetMutexRulesByItem 类（4个测试）：获取项目相关规则、规则包含目标项目、不存在项目、预加载列表查询
+  - TestSaveMutexRules 类（1个测试）：保存并重新加载规则
+  - TestDataLoaderEdgeCases 类（4个测试）：空目录加载异常处理、无效互斥类型回退
+  - TestDataLoaderIntegration 类（2个测试）：所有加载器协同工作、规则覆盖项目验证
+
+### Testing:
+- pytest tests/test_data_loader.py -v
+- 42 passed in 0.85s
+- 所有测试用例均通过
+
+### Notes:
+- Task 31 完成
+- 测试覆盖 DataLoader 所有公共方法：load_lab_items, load_mutex_rules, load_orders, get_lab_item_by_code, get_mutex_rules_by_item, save_mutex_rules
+- 边界情况测试包括：空目录、无效互斥类型、跨平台路径处理
+
+---
+
+## [2026-04-09] Task 33: 创建示例数据生成脚本
+
+### What was done:
+- 创建了 data/generate_samples.py 脚本
+- 实现了以下功能：
+  - generate_orders() 函数：生成随机医嘱数据
+  - generate_order_id() / generate_patient_id() / generate_timestamp() 辅助函数
+  - select_random_items() 函数：随机选择检验项目
+  - inject_violation() 函数：注入违规组合
+- 支持的命令行参数：
+  - --count/-n: 生成医嘱数量（默认10）
+  - --inject/-i: 是否注入违规组合
+  - --probability/-p: 违规注入概率（默认0.5）
+  - --output/-o: 输出文件路径
+  - --seed/-s: 随机种子（用于复现）
+- 支持从 src.data_loader 导入 DataLoader 加载互斥规则
+- 生成的数据格式与 sample_orders.json 兼容
+
+### Testing:
+- python data/generate_samples.py --count 10 --seed 42 - 成功生成10条医嘱
+- python data/generate_samples.py --count 5 --inject --seed 42 - 成功生成5条含违规医嘱
+- python data/generate_samples.py --help - 正确显示帮助信息
+- pytest tests/test_data_loader.py -v - 42 passed（sample_orders.json 已恢复原始数据）
+
+### Notes:
+- Task 33 完成
+- 脚本独立运行：python data/generate_samples.py
+- 默认输出到 data/sample_orders.json
+- 使用 --inject 标志可注入违规组合，便于测试
+
+---
+
+## [2026-04-09] - Task 38: 发布前清理
+
+### What was done:
+- 删除 `__pycache__/` 目录
+- 删除 `.pytest_cache/` 目录
+- 删除 `.benchmarks/` 目录
+- 删除 `flask.log` 日志文件
+- 删除 `data/test_inject.json` 测试文件
+- 删除 `data/test_output.json` 测试文件
+
+### Testing:
+- 验证项目目录结构确认清理完成
+- 保留源码、README.md、requirements.txt、Dockerfile 等必要文件
+- 保留 data/ 目录下的原始数据文件（lab_items.csv, mutex_rules.csv, sample_orders.json, generate_samples.py）
+
+### Notes:
+- Task 38 完成
+- 项目可直接发布到 GitHub
